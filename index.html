@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0f6b50">
 <meta name="claude:search" content="বাংলা ও English হিসাব খাতা অ্যাপ। আয়, খরচ, পাওনা, দেনা লেখা, হিস্ট্রি দেখা, নাম দিয়ে সার্চ ও ক্যালকুলেটর। A Bengali and English ledger and expense tracker.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--bg:#f6f3ea;--card:#fff;--ink:#222;--mut:#6b6b6b;--line:#ddd6c6;--acc:#0f6b50;--on:#fff;--red:#b3362c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141715;--card:#1f2421;--ink:#eee;--mut:#a5ada8;--line:#343b37;--acc:#5cc9a3;--on:#08261b;--red:#ff8a7e}}
@@ -49,6 +49,8 @@ li button{width:auto;padding:4px 10px}
 </form>
 <small id="warn"></small>
 <button type="button" id="hbtn" data-k="hist"></button>
+<div style="display:flex;gap:8px;margin:12px 0"><button type="button" id="bk" data-k="bk"></button><button type="button" id="rs" data-k="rs"></button></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
 <button type="button" id="dbtn" data-k="dh" style="width:auto;display:block;margin-top:8px;padding:4px 10px;font-size:.85rem"></button>
 </main>
 <div id="pv" hidden style="position:fixed;inset:0;overflow:auto;background:var(--bg);z-index:10;padding-top:env(safe-area-inset-top,0px)"><div class="wrap">
@@ -129,7 +131,19 @@ $('dbtn').onclick=()=>{view=false;draw();$('pv').scrollTop=0};
 $('wipe').onclick=()=>{if($('wipe').textContent===T.wipe){$('wipe').textContent=T.sure;return}data=data.filter(r=>!r.x);save();draw()};
 $('calcbtn').onclick=()=>{$('pad').hidden=!$('pad').hidden};
 $('lang').onclick=()=>{lang=lang==='bn'?'en':'bn';try{localStorage.setItem(K+'-lang',lang)}catch(e){}setLang()};
+Object.assign(L.bn,{bk:'⬇️ Backup',rs:'⬆️ Restore',saved2:'Backup ফাইল Download ফোল্ডারে দেখুন।',done:'টি হিসাব ফেরত এসেছে।',bad:'এই ফাইলটি ঠিক নয়।'});
+Object.assign(L.en,{bk:'⬇️ Backup',rs:'⬆️ Restore',saved2:'Check your Download folder for the backup file.',done:' entries restored.',bad:'This file is not a valid backup.'});
 setLang();
+$('bk').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),l=document.createElement('a');
+l.href=u;l.download='hisab-backup-'+today+'.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('warn').textContent=T.saved2};
+$('rs').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;
+try{const rows=JSON.parse(await f.text());
+if(!Array.isArray(rows)||!rows.every(r=>r&&[0,1,2,3].includes(r.t)&&Number.isFinite(r.a)&&typeof r.n==='string'&&typeof r.d==='string'))throw 0;
+const key=r=>JSON.stringify([r.t,r.a,r.n,r.d]),have={};data.forEach(r=>have[key(r)]=(have[key(r)]||0)+1);
+let n=0;rows.forEach(r=>{const k=key(r);if(have[k])have[k]--;else{data.push(r);n++}});
+$('warn').textContent=fmt(n)+T.done;save();draw()}catch(e){$('warn').textContent=T.bad}
+$('file').value=''};
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
