@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>হিসাব খাতা</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0f6b50">
 <meta name="claude:search" content="বাংলা ও English হিসাব খাতা অ্যাপ। আয়, খরচ, পাওনা, দেনা লেখা, হিস্ট্রি দেখা, নাম দিয়ে সার্চ ও ক্যালকুলেটর। A Bengali and English ledger and expense tracker.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap">
 <style>
@@ -128,5 +131,6 @@ $('calcbtn').onclick=()=>{$('pad').hidden=!$('pad').hidden};
 $('lang').onclick=()=>{lang=lang==='bn'?'en':'bn';try{localStorage.setItem(K+'-lang',lang)}catch(e){}setLang()};
 setLang();
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
