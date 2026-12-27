@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>হিসাব খাতা</title>
+<meta name="claude:search" content="বাংলা ও English হিসাব খাতা অ্যাপ। আয়, খরচ, পাওনা, দেনা লেখা, হিস্ট্রি দেখা, নাম দিয়ে সার্চ ও ক্যালকুলেটর। A Bengali and English ledger and expense tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f6f3ea;--card:#fff;--ink:#222;--mut:#6b6b6b;--line:#ddd6c6;--acc:#0f6b50;--on:#fff;--red:#b3362c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141715;--card:#1f2421;--ink:#eee;--mut:#a5ada8;--line:#343b37;--acc:#5cc9a3;--on:#08261b;--red:#ff8a7e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141715;--card:#1f2421;--ink:#eee;--mut:#a5ada8;--line:#343b37;--acc:#5cc9a3;--on:#08261b;--red:#ff8a7e}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hind Siliguri",system-ui,sans-serif}
+main,.wrap{max-width:560px;margin:auto;padding:16px 16px 90px}
+h1{margin:0 0 12px;font-size:1.5rem;background:linear-gradient(135deg,#0f6b50,#1b9c74);color:#fff;border-radius:18px;padding:18px}
+.box,form,li{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.sum div{border-top:4px solid var(--acc)}.sum div:nth-child(even){border-top-color:var(--red)}
+.box b{display:block;font-size:1.4rem}
+form{display:grid;gap:10px;margin:12px 0}
+input,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;width:100%;min-width:0}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus:not(:focus-visible){outline:none}button.main{background:var(--acc);color:var(--on);border:0;font-weight:700}
+ul{list-style:none;padding:0;display:grid;gap:8px}
+li{display:flex;gap:8px;align-items:center}
+li div{flex:1;min-width:0;overflow-wrap:anywhere}li small{display:block;color:var(--mut)}
+li button{width:auto;padding:4px 10px}
+.in{color:var(--acc)}.out{color:var(--red)}
+.float{position:fixed;right:12px;bottom:0;margin-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+</style>
+</head>
+<body>
+<main>
+<button type="button" id="lang" style="width:auto;float:right;margin-bottom:8px"></button>
+<div style="clear:both"></div>
+<h1 data-k="title"></h1>
+<form id="sf" style="grid-template-columns:1fr auto;margin-top:0"><input type="search" id="q" data-p="name" required><button class="main" data-k="search"></button></form>
+<div class="sum" id="sum"></div>
+<div class="box" id="bal"></div>
+<form id="f">
+<select id="type"></select>
+<input id="amt" type="number" inputmode="decimal" min="0.01" step="any" data-p="amt" required>
+<input id="note" data-p="note" required>
+<input id="date" type="date" required>
+<button class="main" data-k="add"></button>
+</form>
+<small id="warn"></small>
+<button type="button" id="hbtn" data-k="hist"></button>
+<button type="button" id="dbtn" data-k="dh" style="width:auto;display:block;margin-top:8px;padding:4px 10px;font-size:.85rem"></button>
+</main>
+<div id="pv" hidden style="position:fixed;inset:0;overflow:auto;background:var(--bg);z-index:10;padding-top:env(safe-area-inset-top,0px)"><div class="wrap">
+<button type="button" id="back" data-k="back" style="width:auto"></button>
+<h1 id="pn" style="margin-top:12px"></h1>
+<div class="box" id="pt" style="white-space:pre-line"></div>
+<ul id="pl"></ul>
+<button type="button" id="wipe" class="out" hidden style="width:auto;padding:4px 10px;font-size:.85rem"></button></div></div>
+<button type="button" id="calcbtn" class="float main" style="width:56px;height:56px;padding:0;border-radius:18px;z-index:6"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="display:block;margin:auto"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg></button>
+<div class="box float" id="pad" hidden style="margin-bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100% - 24px));z-index:6">
+<input id="cd" readonly placeholder="0"><div id="keys" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px"></div></div>
+<script>
+const $=id=>document.getElementById(id),K='hisab-khata';
+const L={bn:{title:'📒 হিসাব খাতা',search:'সার্চ',name:'নাম লিখুন',hint:'মাস খালি রাখলে সব হিসাব দেখাবে।',types:['আয়','খরচ','পাওনা','দেনা'],bal:'আয় − খরচ',amt:'টাকার পরিমাণ',note:'বিবরণ বা নাম',add:'যোগ করুন',hist:'📜 হিস্ট্রি',dh:'🗑️ ডিলিট হিস্ট্রি',wipe:'সব স্থায়ীভাবে মুছুন',back:'← ফিরে যান',none:'কোনো হিসাব নেই।',del:'মুছুন',sure:'মুছবেন?',restore:'ফেরত আনুন',deleted:'মোছা',get:'আপনি পাবেন: ',give:'আপনি দিবেন: ',even:'পাওনা-দেনা সমান',put:'পরিমাণে বসান',saved:'যোগ হয়েছে। হিস্ট্রিতে দেখুন।',fail:'এই ব্রাউজারে হিসাব সেভ হচ্ছে না।',other:'English'},
+en:{title:'📒 Account Book',search:'Search',name:'Enter a name',hint:'Leave the month empty to see everything.',types:['Income','Expense','To receive','To pay'],bal:'Income − Expense',amt:'Amount',note:'Details or name',add:'Add',hist:'📜 History',dh:'🗑️ Delete history',wipe:'Erase all permanently',back:'← Back',none:'No entries.',del:'Delete',sure:'Delete?',restore:'Restore',deleted:'deleted',get:'You will get: ',give:'You will pay: ',even:'Nothing due either way',put:'Use as amount',saved:'Added. See it in History.',fail:'This browser is not saving entries.',other:'বাংলা'}};
+let data=[],lang='bn',view=null,T;
+try{data=JSON.parse(localStorage.getItem(K))||[]}catch(e){}
+try{lang=localStorage.getItem(K+'-lang')==='en'?'en':'bn'}catch(e){}
+const d=new Date(),today=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+$('date').value=today;
+const fmt=n=>n.toLocaleString(lang==='bn'?'bn-BD':'en-US',{maximumFractionDigits:2});
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+function save(){try{localStorage.setItem(K,JSON.stringify(data))}catch(e){$('warn').textContent=T.fail}}
+function totals(rows){const t=[0,0,0,0];rows.forEach(r=>{if(!r.x)t[r.t]+=r.a});return t}
+function draw(){
+const t=totals(data);
+$('sum').textContent='';
+t.forEach((v,i)=>{const b=el('div',T.types[i],'box');b.append(el('b',fmt(v),i%2?'out':'in'));b.tabIndex=0;b.setAttribute('role','button');b.style.cursor='pointer';b.onclick=()=>{view=i;draw();$('pv').scrollTop=0};b.onkeydown=e=>{if(e.key==='Enter')b.click()};$('sum').append(b)});
+$('bal').textContent=T.bal;$('bal').append(el('b',fmt(t[0]-t[1])));
+$('pv').hidden=view===null;
+if(view===null)return;
+const rows=data.filter(r=>view===false?r.x:typeof view==='number'?!r.x&&r.t===view:r.n.toLowerCase().includes(view.toLowerCase())&&(view!==''||!r.x)).sort((a,b)=>b.d.localeCompare(a.d));
+$('pn').textContent=typeof view==='number'?T.types[view]:view||(view===false?T.dh:T.hist);
+$('wipe').hidden=view!==false||!rows.length;$('wipe').textContent=T.wipe;
+$('pt').hidden=typeof view!=='string'||!view;
+const s=totals(rows),net=s[2]-s[3];
+$('pt').textContent=T.types.map((n,i)=>n+': '+fmt(s[i])).join('\n')+'\n\n'+(net>0?T.get+fmt(net):net<0?T.give+fmt(-net):T.even);
+$('pl').textContent=rows.length?'':T.none;
+rows.forEach(r=>{
+const li=el('li',''),x=el('div',r.n),b=el('button',r.x?T.restore:'✕');
+x.append(el('small',T.types[r.t]+' · '+r.d+(r.x?' · '+T.deleted:'')));
+if(!r.x)b.setAttribute('aria-label',T.del);
+b.onclick=()=>{if(r.x)delete r.x;else if(b.textContent==='✕'){b.textContent=T.sure;return}else r.x=today;save();draw()};
+li.append(x,el('b',fmt(r.a),r.t%2?'out':'in'),b);$('pl').append(li)});
+}
+function setLang(){
+T=L[lang];document.documentElement.lang=lang;
+document.querySelectorAll('[data-k]').forEach(e=>e.textContent=T[e.dataset.k]);
+document.querySelectorAll('[data-p]').forEach(e=>{e.placeholder=T[e.dataset.p];e.setAttribute('aria-label',T[e.dataset.p])});
+const v=$('type').value||'1';$('type').textContent='';
+T.types.forEach((n,i)=>$('type').add(new Option(n,i)));$('type').value=v;
+$('lang').textContent=T.other;$('put').textContent=T.put;$('warn').textContent='';draw();
+}
+function calc(e){let sum=0,sign=1,term=null,op='';
+for(const k of e.match(/[\d.]+|[+−×÷]/g)||[]){
+if(k==='+'||k==='−'){sum+=sign*(term||0);sign=k==='+'?1:-1;term=null;op=''}
+else if(k==='×'||k==='÷')op=k;
+else{term=op==='×'?term*k:op==='÷'?term/k:+k;op=''}}
+return Math.round((sum+sign*(term||0))*100)/100}
+['C','⌫','÷','×','7','8','9','−','4','5','6','+','1','2','3','=','0','.','put'].forEach(k=>{
+const b=el('button',k),c=$('cd');b.type='button';
+if(k==='put'){b.id='put';b.style.gridColumn='span 2'}
+if(k==='=')b.style.cssText='background:linear-gradient(135deg,#ff8a3d,#e8447a);color:#fff;border:0;font-weight:700;font-size:1.3rem;box-shadow:0 4px 12px #e8447a66';
+b.onclick=()=>{
+if(k==='C')c.value='';
+else if(k==='⌫')c.value=c.value.slice(0,-1);
+else if(k==='='||k==='put'){const v=calc(c.value);c.value=Number.isFinite(v)?String(v).replace('-','−'):'';
+if(k==='put'&&v>0&&Number.isFinite(v)){$('amt').value=v;$('pad').hidden=true;view=null;draw();$('amt').scrollIntoView({block:'center'})}}
+else c.value+=k};
+$('keys').append(b)});
+$('f').onsubmit=e=>{e.preventDefault();
+data.push({t:+$('type').value,a:+$('amt').value,n:$('note').value,d:$('date').value});
+$('warn').textContent=T.saved;save();$('amt').value=$('note').value='';draw()};
+$('sf').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q){view=q;draw();$('pv').scrollTop=0}};
+$('hbtn').onclick=()=>{view='';draw();$('pv').scrollTop=0};
+$('back').onclick=()=>{view=null;draw()};
+$('dbtn').onclick=()=>{view=false;draw();$('pv').scrollTop=0};
+$('wipe').onclick=()=>{if($('wipe').textContent===T.wipe){$('wipe').textContent=T.sure;return}data=data.filter(r=>!r.x);save();draw()};
+$('calcbtn').onclick=()=>{$('pad').hidden=!$('pad').hidden};
+$('lang').onclick=()=>{lang=lang==='bn'?'en':'bn';try{localStorage.setItem(K+'-lang',lang)}catch(e){}setLang()};
+setLang();
+</script>
+</body>
+</html>
