@@ -49,7 +49,8 @@ li button{width:auto;padding:4px 10px}
 <small id="warn"></small>
 <button type="button" id="hbtn" data-k="hist"></button>
 <div style="display:flex;gap:8px;margin:12px 0"><button type="button" id="bk" data-k="bk"></button><button type="button" id="rs" data-k="rs"></button></div>
-<input type="file" id="file" accept=".json,application/json" hidden>
+<button type="button" id="em" data-k="em" style="margin-bottom:12px"></button>
+<input type="file" id="file" accept=".json,.txt,application/json,text/plain" hidden>
 <button type="button" id="dbtn" data-k="dh" style="width:auto;display:block;margin-top:8px;padding:4px 10px;font-size:.85rem"></button>
 </main>
 <div id="pv" hidden style="position:fixed;inset:0;overflow:auto;background:var(--bg);z-index:10;padding-top:env(safe-area-inset-top,0px)"><div class="wrap">
@@ -135,6 +136,10 @@ Object.assign(L.en,{bk:'⬇️ Backup',rs:'⬆️ Restore',saved2:'Check your Do
 setLang();
 $('bk').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),l=document.createElement('a');
 l.href=u;l.download='hisab-backup-'+today+'.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('warn').textContent=T.saved2};
+L.bn.em='📧 Email-এ Backup';L.en.em='📧 Email backup';$('em').textContent=T.em;
+$('em').onclick=async()=>{const f=new File([JSON.stringify(data)],'hisab-backup-'+today+'.txt',{type:'text/plain'});
+if(!navigator.canShare||!navigator.canShare({files:[f]})){$('bk').click();return}
+try{await navigator.share({files:[f],title:'Hisab Khata Backup '+today})}catch(e){if(e.name!=='AbortError')$('bk').click()}};
 $('rs').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;
 try{const rows=JSON.parse(await f.text());
