@@ -64,8 +64,9 @@ li button{width:auto;padding:4px 10px}
 <input id="cd" readonly placeholder="0"><div id="keys" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px"></div></div>
 <script>
 const $=id=>document.getElementById(id),K='hisab-khata';
-const L={bn:{title:'📒 হিসাব খাতা',search:'সার্চ',name:'নাম লিখুন',hint:'মাস খালি রাখলে সব হিসাব দেখাবে।',types:['আয়','খরচ','পাওনা','দেনা'],bal:'আয় − খরচ',amt:'টাকার পরিমাণ',note:'বিবরণ বা নাম',add:'যোগ করুন',hist:'📜 হিস্ট্রি',dh:'🗑️ ডিলিট হিস্ট্রি',wipe:'সব স্থায়ীভাবে মুছুন',back:'← ফিরে যান',none:'কোনো হিসাব নেই।',del:'মুছুন',sure:'মুছবেন?',restore:'ফেরত আনুন',deleted:'মোছা',get:'আপনি পাবেন: ',give:'আপনি দিবেন: ',even:'পাওনা-দেনা সমান',put:'পরিমাণে বসান',saved:'যোগ হয়েছে। হিস্ট্রিতে দেখুন।',fail:'এই ব্রাউজারে হিসাব সেভ হচ্ছে না।',other:'English'},
-en:{title:'📒 Account Book',search:'Search',name:'Enter a name',hint:'Leave the month empty to see everything.',types:['Income','Expense','To receive','To pay'],bal:'Income − Expense',amt:'Amount',note:'Details or name',add:'Add',hist:'📜 History',dh:'🗑️ Delete history',wipe:'Erase all permanently',back:'← Back',none:'No entries.',del:'Delete',sure:'Delete?',restore:'Restore',deleted:'deleted',get:'You will get: ',give:'You will pay: ',even:'Nothing due either way',put:'Use as amount',saved:'Added. See it in History.',fail:'This browser is not saving entries.',other:'বাংলা'}};
+const L={bn:{title:'📒 হিসাব খাতা',search:'সার্চ',name:'নাম লিখুন',hint:'মাস খালি রাখলে সব হিসাব দেখাবে।',types:['আয়','খরচ','পাওনা','দেনা','বাজার','পাইছি','দিছি'],left:'বাকি: ',bal:'আয় − খরচ',amt:'টাকার পরিমাণ',note:'বিবরণ বা নাম',add:'যোগ করুন',hist:'📜 হিস্ট্রি',dh:'🗑️ ডিলিট হিস্ট্রি',wipe:'সব স্থায়ীভাবে মুছুন',back:'← ফিরে যান',none:'কোনো হিসাব নেই।',del:'মুছুন',sure:'মুছবেন?',restore:'ফেরত আনুন',deleted:'মোছা',get:'আপনি পাবেন: ',give:'আপনি দিবেন: ',even:'পাওনা-দেনা সমান',put:'পরিমাণে বসান',saved:'যোগ হয়েছে। হিস্ট্রিতে দেখুন।',fail:'এই ব্রাউজারে হিসাব সেভ হচ্ছে না।',other:'English'},
+en:{title:'📒 Account Book',search:'Search',name:'Enter a name',hint:'Leave the month empty to see everything.',types:['Income','Expense','To receive','To pay','Bazar','Received','Paid'],left:'Left: ',bal:'Income − Expense',amt:'Amount',note:'Details or name',add:'Add',hist:'📜 History',dh:'🗑️ Delete history',wipe:'Erase all permanently',back:'← Back',none:'No entries.',del:'Delete',sure:'Delete?',restore:'Restore',deleted:'deleted',get:'You will get: ',give:'You will pay: ',even:'Nothing due either way',put:'Use as amount',saved:'Added. See it in History.',fail:'This browser is not saving entries.',other:'বাংলা'}};
+const O=[0,1,4,2,5,3,6],OUT=[1,3,4,6];
 let data=[],lang='bn',view=null,T;
 try{data=JSON.parse(localStorage.getItem(K))||[]}catch(e){}
 try{lang=localStorage.getItem(K+'-lang')==='en'?'en':'bn'}catch(e){}
@@ -74,11 +75,11 @@ $('date').value=today;
 const fmt=n=>n.toLocaleString(lang==='bn'?'bn-BD':'en-US',{maximumFractionDigits:2});
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
 function save(){try{localStorage.setItem(K,JSON.stringify(data))}catch(e){$('warn').textContent=T.fail}}
-function totals(rows){const t=[0,0,0,0];rows.forEach(r=>{if(!r.x)t[r.t]+=r.a});return t}
+function totals(rows){const t=[0,0,0,0,0,0,0];rows.forEach(r=>{if(!r.x)t[r.t]+=r.a});return t}
 function draw(){
 const t=totals(data);
 $('sum').textContent='';
-t.forEach((v,i)=>{const b=el('div',T.types[i],'box');b.append(el('b',fmt(v),i%2?'out':'in'));b.tabIndex=0;b.setAttribute('role','button');b.style.cursor='pointer';b.onclick=()=>{view=i;draw();$('pv').scrollTop=0};b.onkeydown=e=>{if(e.key==='Enter')b.click()};$('sum').append(b)});
+O.forEach(i=>{const v=t[i];const b=el('div',T.types[i],'box');b.append(el('b',fmt(v),OUT.includes(i)?'out':'in'));b.tabIndex=0;b.setAttribute('role','button');b.style.cursor='pointer';b.onclick=()=>{view=i;draw();$('pv').scrollTop=0};b.onkeydown=e=>{if(e.key==='Enter')b.click()};if(i===2||i===3)b.append(el('small',T.left+fmt(v-t[i+3])));$('sum').append(b)});
 $('bal').textContent=T.bal;$('bal').append(el('b',fmt(t[0]-t[1])));
 $('pv').hidden=view===null;
 if(view===null)return;
@@ -86,22 +87,22 @@ const rows=data.filter(r=>view===false?r.x:typeof view==='number'?!r.x&&r.t===vi
 $('pn').textContent=typeof view==='number'?T.types[view]:view||(view===false?T.dh:T.hist);
 $('wipe').hidden=view!==false||!rows.length;$('wipe').textContent=T.wipe;
 $('pt').hidden=typeof view!=='string'||!view;
-const s=totals(rows),net=s[2]-s[3];
-$('pt').textContent=T.types.map((n,i)=>n+': '+fmt(s[i])).join('\n')+'\n\n'+(net>0?T.get+fmt(net):net<0?T.give+fmt(-net):T.even);
+const s=totals(rows),net=(s[2]-s[5])-(s[3]-s[6]);
+$('pt').textContent=O.map(i=>T.types[i]+': '+fmt(s[i])).join('\n')+'\n\n'+(net>0?T.get+fmt(net):net<0?T.give+fmt(-net):T.even);
 $('pl').textContent=rows.length?'':T.none;
 rows.forEach(r=>{
 const li=el('li',''),x=el('div',r.n),b=el('button',r.x?T.restore:'✕');
 x.append(el('small',T.types[r.t]+' · '+r.d+(r.x?' · '+T.deleted:'')));
 if(!r.x)b.setAttribute('aria-label',T.del);
 b.onclick=()=>{if(r.x)delete r.x;else if(b.textContent==='✕'){b.textContent=T.sure;return}else r.x=today;save();draw()};
-li.append(x,el('b',fmt(r.a),r.t%2?'out':'in'),b);$('pl').append(li)});
+li.append(x,el('b',fmt(r.a),OUT.includes(r.t)?'out':'in'),b);$('pl').append(li)});
 }
 function setLang(){
 T=L[lang];document.documentElement.lang=lang;
 document.querySelectorAll('[data-k]').forEach(e=>e.textContent=T[e.dataset.k]);
 document.querySelectorAll('[data-p]').forEach(e=>{e.placeholder=T[e.dataset.p];e.setAttribute('aria-label',T[e.dataset.p])});
 const v=$('type').value||'1';$('type').textContent='';
-T.types.forEach((n,i)=>$('type').add(new Option(n,i)));$('type').value=v;
+O.forEach(i=>$('type').add(new Option(T.types[i],i)));$('type').value=v;
 $('lang').textContent=T.other;$('put').textContent=T.put;$('warn').textContent='';draw();
 }
 function calc(e){let sum=0,sign=1,term=null,op='';
@@ -143,7 +144,7 @@ try{await navigator.share({files:[f],title:'Hisab Khata Backup '+today})}catch(e
 $('rs').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;
 try{const rows=JSON.parse(await f.text());
-if(!Array.isArray(rows)||!rows.every(r=>r&&[0,1,2,3].includes(r.t)&&Number.isFinite(r.a)&&typeof r.n==='string'&&typeof r.d==='string'))throw 0;
+if(!Array.isArray(rows)||!rows.every(r=>r&&O.includes(r.t)&&Number.isFinite(r.a)&&typeof r.n==='string'&&typeof r.d==='string'))throw 0;
 const key=r=>JSON.stringify([r.t,r.a,r.n,r.d]),have={};data.forEach(r=>have[key(r)]=(have[key(r)]||0)+1);
 let n=0;rows.forEach(r=>{const k=key(r);if(have[k])have[k]--;else{data.push(r);n++}});
 $('warn').textContent=fmt(n)+T.done;save();draw()}catch(e){$('warn').textContent=T.bad}
